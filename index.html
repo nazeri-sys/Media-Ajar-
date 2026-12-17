@@ -1,0 +1,645 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Kereta Api Pythagoras - EF</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F6F8; /* Latar tenang ramah sensorik */
+            color: #1E293B;
+        }
+        .map-grid {
+            background-image:
+                linear-gradient(to right, #E2E8F0 1px, transparent 1px),
+                linear-gradient(to bottom, #E2E8F0 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        /* Animasi perpindahan kereta halus tanpa efek mengejutkan */
+        #train-group {
+            transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .station-btn-active {
+            background-color: #1E293B;
+            color: #FFFFFF;
+            border-color: #1E293B;
+        }
+        .station-btn-inactive {
+            background-color: #FFFFFF;
+            color: #475569;
+            border-color: #CBD5E1;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6 flex flex-col items-center">
+
+    <div class="w-full max-w-5xl bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+
+        <!-- Header -->
+        <header class="bg-slate-800 text-white p-5 sm:p-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="inline-block bg-slate-700 text-slate-200 text-[11px] font-medium px-2.5 py-0.5 rounded-full mb-1.5">
+                        Mode Petualangan • Ramah Sensorik • Tanpa Suara
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Petualangan Peta Kereta Api Pythagoras</h1>
+                    <p class="text-slate-300 text-xs sm:text-sm mt-1">
+                        Peran EF: Navigator Peta &amp; Masinis. Selesaikan 3 Stasiun untuk tiba di Stasiun Akhir.
+                    </p>
+                </div>
+
+                <!-- Pengingat Warna Konsisten -->
+                <div class="flex flex-wrap gap-3 text-xs bg-slate-700/80 px-3 py-2 rounded-lg border border-slate-600">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> Alas (a)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> Tegak (b)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span> Hipotenusa (c)</span>
+                </div>
+            </div>
+
+            <!-- Pilih Pertemuan (1, 2, 3) -->
+            <div class="grid grid-cols-3 gap-2 mt-4">
+                <button type="button" onclick="selectMeeting(1)" id="mtg-btn-1" class="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition bg-amber-500 text-slate-900 border-amber-400">
+                    Pertemuan 1: Sisi &amp; Rumus
+                </button>
+                <button type="button" onclick="selectMeeting(2)" id="mtg-btn-2" class="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition bg-slate-700 text-slate-200 border-slate-600 hover:bg-slate-600">
+                    Pertemuan 2: Tangga Bersandar
+                </button>
+                <button type="button" onclick="selectMeeting(3)" id="mtg-btn-3" class="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition bg-slate-700 text-slate-200 border-slate-600 hover:bg-slate-600">
+                    Pertemuan 3: Peta Koordinat
+                </button>
+            </div>
+
+            <!-- Navigasi 3 Stasiun per Pertemuan (Semua Tombol Aktif) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+                <button type="button" onclick="selectStation(1)" id="nav-st-1" class="station-btn-active px-4 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-medium transition">
+                    <div class="font-bold flex items-center justify-between">
+                        <span id="nav-title-1">Stasiun 1</span>
+                        <span id="badge-1" class="text-[11px] px-2 py-0.5 rounded bg-slate-600 text-white">Aktif</span>
+                    </div>
+                    <div id="nav-sub-1" class="opacity-85 text-[11px]">Misi 1</div>
+                </button>
+                <button type="button" onclick="selectStation(2)" id="nav-st-2" class="station-btn-inactive px-4 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-medium transition hover:bg-slate-50">
+                    <div class="font-bold flex items-center justify-between">
+                        <span id="nav-title-2">Stasiun 2</span>
+                        <span id="badge-2" class="text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-700">Belum</span>
+                    </div>
+                    <div id="nav-sub-2" class="opacity-85 text-[11px]">Misi 2</div>
+                </button>
+                <button type="button" onclick="selectStation(3)" id="nav-st-3" class="station-btn-inactive px-4 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-medium transition hover:bg-slate-50">
+                    <div class="font-bold flex items-center justify-between">
+                        <span id="nav-title-3">Stasiun 3</span>
+                        <span id="badge-3" class="text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-700">Belum</span>
+                    </div>
+                    <div id="nav-sub-3" class="opacity-85 text-[11px]">Misi 3</div>
+                </button>
+            </div>
+        </header>
+
+        <!-- Area Peta & Kereta Api Interaktif -->
+        <main class="p-4 sm:p-6 space-y-6">
+
+            <!-- Peta Petualangan SVG -->
+            <section class="bg-slate-50 border border-slate-300 rounded-2xl overflow-hidden">
+                <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs">
+                    <span class="font-semibold text-slate-700">Peta Jalur Kereta Api (Arah Mata Angin: Kanan = Timur, Atas = Utara)</span>
+                    <button type="button" onclick="toggleGuideLines()" id="btn-toggle-guide" class="px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 transition">
+                        Sembunyikan Garis Bantu Segitiga
+                    </button>
+                </div>
+
+                <div class="w-full overflow-x-auto map-grid bg-white p-2 sm:p-4 flex justify-center">
+                    <svg id="adventure-map" viewBox="0 0 800 280" class="w-full min-w-[600px] max-w-4xl h-auto">
+                        <!-- Garis Rel Utama (Menghubungkan 3 Stasiun) -->
+                        <line x1="100" y1="210" x2="360" y2="210" stroke="#94A3B8" stroke-width="8" stroke-linecap="round"/>
+                        <line x1="100" y1="210" x2="360" y2="210" stroke="#F8FAFC" stroke-width="2" stroke-dasharray="10,8"/>
+
+                        <line x1="360" y1="210" x2="640" y2="210" stroke="#94A3B8" stroke-width="8" stroke-linecap="round"/>
+                        <line x1="360" y1="210" x2="640" y2="210" stroke="#F8FAFC" stroke-width="2" stroke-dasharray="10,8"/>
+
+                        <!-- Ilustrasi Kontekstual: Tangga & Dinding (Muncul di Pertemuan 2) -->
+                        <g id="scene-ladder" opacity="0" class="transition-opacity duration-300">
+                            <!-- Stasiun 1: Menara Sinyal & Tangga -->
+                            <rect x="220" y="85" width="22" height="125" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5"/>
+                            <line x1="100" y1="210" x2="220" y2="90" stroke="#92400E" stroke-width="12" stroke-linecap="round"/>
+                            <line x1="100" y1="210" x2="220" y2="90" stroke="#FDE68A" stroke-width="6" stroke-dasharray="4,10"/>
+                            <text x="231" y="78" text-anchor="middle" fill="#334155" font-size="10" font-weight="bold">Menara</text>
+
+                            <!-- Stasiun 2: Dinding Depo & Tangga -->
+                            <rect x="460" y="65" width="24" height="145" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5"/>
+                            <line x1="360" y1="210" x2="460" y2="70" stroke="#92400E" stroke-width="12" stroke-linecap="round"/>
+                            <line x1="360" y1="210" x2="460" y2="70" stroke="#FDE68A" stroke-width="6" stroke-dasharray="4,10"/>
+                            <text x="472" y="58" text-anchor="middle" fill="#334155" font-size="10" font-weight="bold">Depo</text>
+
+                            <!-- Stasiun 3: Tembok & Tangga -->
+                            <rect x="720" y="65" width="22" height="145" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5"/>
+                            <line x1="600" y1="210" x2="720" y2="70" stroke="#92400E" stroke-width="12" stroke-linecap="round"/>
+                            <line x1="600" y1="210" x2="720" y2="70" stroke="#FDE68A" stroke-width="6" stroke-dasharray="4,10"/>
+                            <text x="731" y="58" text-anchor="middle" fill="#334155" font-size="10" font-weight="bold">Tembok</text>
+                        </g>
+
+                        <!-- Ilustrasi Kontekstual: Sumbu Peta Koordinat (Muncul di Pertemuan 3) -->
+                        <g id="scene-coords" opacity="0" class="transition-opacity duration-300">
+                            <!-- Sumbu X & Y halus untuk membantu visualisasi koordinat -->
+                            <line x1="80" y1="226" x2="760" y2="226" stroke="#475569" stroke-width="2" stroke-dasharray="4,4"/>
+                            <line x1="80" y1="226" x2="80" y2="40" stroke="#475569" stroke-width="2" stroke-dasharray="4,4"/>
+                            <text x="766" y="230" fill="#475569" font-size="11" font-weight="bold">X</text>
+                            <text x="76" y="34" text-anchor="middle" fill="#475569" font-size="11" font-weight="bold">Y</text>
+                            <!-- Label Koordinat Stasiun -->
+                            <text x="100" y="192" text-anchor="middle" fill="#1E293B" font-size="10" font-weight="bold">P(2,1)</text>
+                            <text x="220" y="78" text-anchor="middle" fill="#1E293B" font-size="10" font-weight="bold">Q(8,9)</text>
+                            <text x="360" y="192" text-anchor="middle" fill="#1E293B" font-size="10" font-weight="bold">R(1,3)</text>
+                            <text x="460" y="58" text-anchor="middle" fill="#1E293B" font-size="10" font-weight="bold">S(6,15)</text>
+                        </g>
+
+                        <!-- Layer Garis Bantu Segitiga Pythagoras untuk Setiap Stasiun -->
+                        <g id="guide-lines">
+                            <!-- Segitiga Stasiun 1 -->
+                            <g id="tri-1" opacity="1">
+                                <line x1="100" y1="210" x2="220" y2="210" stroke="#2563EB" stroke-width="5"/>
+                                <line x1="220" y1="210" x2="220" y2="90" stroke="#059669" stroke-width="5"/>
+                                <line x1="100" y1="210" x2="220" y2="90" stroke="#D97706" stroke-width="5" stroke-dasharray="6,4"/>
+                                <path d="M 206,210 L 206,196 L 220,196" fill="none" stroke="#1E293B" stroke-width="2"/>
+                                <text id="lbl-1-a" x="160" y="232" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="bold">a = 3</text>
+                                <text id="lbl-1-b" x="228" y="152" text-anchor="start" fill="#047857" font-size="12" font-weight="bold">b = 4</text>
+                                <text id="lbl-1-c" x="145" y="138" text-anchor="end" fill="#B45309" font-size="12" font-weight="bold">c = ?</text>
+                            </g>
+
+                            <!-- Segitiga Stasiun 2 -->
+                            <g id="tri-2" opacity="0.25">
+                                <line x1="360" y1="210" x2="460" y2="210" stroke="#2563EB" stroke-width="5"/>
+                                <line x1="460" y1="210" x2="460" y2="70" stroke="#059669" stroke-width="5"/>
+                                <line x1="360" y1="210" x2="460" y2="70" stroke="#D97706" stroke-width="5" stroke-dasharray="6,4"/>
+                                <path d="M 446,210 L 446,196 L 460,196" fill="none" stroke="#1E293B" stroke-width="2"/>
+                                <text id="lbl-2-a" x="410" y="232" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="bold">a = 9</text>
+                                <text id="lbl-2-b" x="468" y="142" text-anchor="start" fill="#047857" font-size="12" font-weight="bold">b = 12</text>
+                                <text id="lbl-2-c" x="396" y="128" text-anchor="end" fill="#B45309" font-size="12" font-weight="bold">c = ?</text>
+                            </g>
+
+                            <!-- Segitiga Stasiun 3 -->
+                            <g id="tri-3" opacity="0.25">
+                                <line x1="600" y1="210" x2="720" y2="210" stroke="#2563EB" stroke-width="5"/>
+                                <line x1="720" y1="210" x2="720" y2="70" stroke="#059669" stroke-width="5"/>
+                                <line x1="600" y1="210" x2="720" y2="70" stroke="#D97706" stroke-width="5" stroke-dasharray="6,4"/>
+                                <path d="M 706,210 L 706,196 L 720,196" fill="none" stroke="#1E293B" stroke-width="2"/>
+                                <text id="lbl-3-a" x="660" y="232" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="bold">a = 8</text>
+                                <text id="lbl-3-b" x="728" y="142" text-anchor="start" fill="#047857" font-size="12" font-weight="bold">b = ?</text>
+                                <text id="lbl-3-c" x="646" y="128" text-anchor="end" fill="#B45309" font-size="12" font-weight="bold">c = 17</text>
+                            </g>
+                        </g>
+
+                        <!-- Titik Stasiun -->
+                        <g>
+                            <circle cx="100" cy="210" r="10" fill="#1E293B" stroke="#FFFFFF" stroke-width="3"/>
+                            <text x="100" y="255" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="bold">Stasiun 1</text>
+
+                            <circle cx="360" cy="210" r="10" fill="#1E293B" stroke="#FFFFFF" stroke-width="3"/>
+                            <text x="360" y="255" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="bold">Stasiun 2</text>
+
+                            <circle cx="600" cy="210" r="10" fill="#1E293B" stroke="#FFFFFF" stroke-width="3"/>
+                            <text x="600" y="255" text-anchor="middle" fill="#1E293B" font-size="12" font-weight="bold">Stasiun 3</text>
+
+                            <circle cx="720" cy="70" r="10" fill="#059669" stroke="#FFFFFF" stroke-width="3"/>
+                            <text x="720" y="50" text-anchor="middle" fill="#047857" font-size="12" font-weight="bold">Tujuan Akhir</text>
+                        </g>
+
+                        <!-- Kereta Api SVG (Bergerak mulus antar stasiun) -->
+                        <g id="train-group" transform="translate(65, 168)">
+                            <!-- Cerobong & Asap -->
+                            <rect x="46" y="2" width="8" height="14" rx="2" fill="#334155"/>
+                            <!-- Badan Lokomotif -->
+                            <rect x="6" y="14" width="56" height="22" rx="4" fill="#1D4ED8"/>
+                            <!-- Kabin Masinis -->
+                            <rect x="8" y="4" width="24" height="14" rx="3" fill="#0F172A"/>
+                            <rect x="13" y="8" width="14" height="7" rx="1" fill="#BAE6FD"/>
+                            <!-- Garis Aksen Kuning -->
+                            <rect x="6" y="26" width="56" height="4" fill="#F59E0B"/>
+                            <!-- Roda -->
+                            <circle cx="18" cy="39" r="6" fill="#1E293B" stroke="#94A3B8" stroke-width="2"/>
+                            <circle cx="36" cy="39" r="6" fill="#1E293B" stroke="#94A3B8" stroke-width="2"/>
+                            <circle cx="54" cy="39" r="6" fill="#1E293B" stroke="#94A3B8" stroke-width="2"/>
+                        </g>
+                    </svg>
+                </div>
+            </section>
+
+            <!-- Panel Misi Stasiun Aktif -->
+            <section id="mission-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Informasi Kasus & Tabel Terjemahan -->
+                <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 id="mission-title" class="text-base sm:text-lg font-bold text-slate-800">Misi Stasiun 1: Jalur Pintas Rel 3-4-5</h2>
+                        <span id="mission-progress" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Misi 1 dari 3</span>
+                    </div>
+
+                    <p id="mission-story" class="text-sm text-slate-700 leading-relaxed bg-white border border-slate-200 rounded-xl p-3.5">
+                        Kereta berangkat dari <strong>Stasiun 1</strong> ke arah timur sejauh <strong>3 km</strong> (sisi alas a), lalu berbelok siku-siku (90°) ke arah utara sejauh <strong>4 km</strong> (sisi tegak b). Berapakah panjang <strong>jalur pintas lurus (c)</strong>?
+                    </p>
+
+                    <div>
+                        <div class="text-xs font-bold text-slate-700 mb-2">Tabel Terjemahan Kata Kunci:</div>
+                        <table class="w-full text-xs border-collapse bg-white rounded-xl overflow-hidden border border-slate-200">
+                            <thead class="bg-slate-100 text-slate-700">
+                                <tr>
+                                    <th class="px-3 py-2 text-left border-b border-slate-200">Informasi pada Peta / Cerita</th>
+                                    <th class="px-3 py-2 text-left border-b border-slate-200">Sisi Segitiga</th>
+                                    <th class="px-3 py-2 text-center border-b border-slate-200">Nilai</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mission-table-body" class="text-slate-700">
+                                <!-- Diisi otomatis oleh JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Kotak Jawaban & Kontrol Kereta -->
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800">Langkah Perhitungan</h3>
+                        <div id="mission-formula-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono text-slate-700">
+                            Rumus: c = √(a² + b²)
+                        </div>
+
+                        <div>
+                            <label for="answer-input" id="answer-label" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Masukkan hasil akhir (angka saja):
+                            </label>
+                            <div class="flex gap-2">
+                                <input type="number" id="answer-input" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-600">
+                                <button type="button" onclick="checkAnswer()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl transition shrink-0">
+                                    Periksa
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="feedback-box" class="hidden p-3.5 rounded-xl text-xs border leading-relaxed"></div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="prevStation()" id="btn-prev" class="flex-1 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                            &larr; Stasiun Sebelumnya
+                        </button>
+                        <button type="button" onclick="nextStation()" id="btn-next" class="flex-1 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                            Lanjut Stasiun Berikutnya &rarr;
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer: Kartu Refleksi Non-Verbal -->
+        <footer class="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <span class="text-xs font-medium text-slate-600">Refleksi Sesi (Pilih salah satu tombol):</span>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="setReflection('paham')" class="px-3.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-medium hover:bg-emerald-100 transition">
+                    Saya paham dan siap lanjut
+                </button>
+                <button type="button" onclick="setReflection('bantuan')" class="px-3.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-xs font-medium hover:bg-amber-100 transition">
+                    Saya perlu bantuan gambar
+                </button>
+            </div>
+            <span id="reflection-status" class="text-xs text-slate-500 font-medium">Status: Belum dipilih.</span>
+        </footer>
+
+    </div>
+
+    <script>
+        // Data 3 Pertemuan x 3 Stasiun (Total 9 Misi Petualangan)
+        const meetings = {
+            1: {
+                1: {
+                    navTitle: "Stasiun 1: Rel 3-4-5",
+                    navSub: "Mencari Hipotenusa (c)",
+                    labels: { a: "a = 3 cm", b: "b = 4 cm", c: "c = ?" },
+                    title: "P1 — Misi Stasiun 1: Jalur Rel 3-4-5",
+                    progress: "Pertemuan 1 • Misi 1/3",
+                    story: "Pada peta jalur kereta <strong>Stasiun 1</strong>, terdapat sisi alas <strong>a = 3 cm</strong> dan sisi tegak <strong>b = 4 cm</strong> yang membentuk sudut siku-siku (90°). Berapakah panjang <strong>hipotenusa (c)</strong>?",
+                    rows: [
+                        ["Sisi mendatar", "Alas (a)", "3 cm"],
+                        ["Sisi tegak", "Tinggi (b)", "4 cm"],
+                        ["Sisi miring (depan 90°)", "Hipotenusa (c)", "? cm"]
+                    ],
+                    formula: "Rumus: c = √(a² + b²)",
+                    answer: 5, unit: "cm",
+                    trainPos: "translate(65, 168)",
+                    successMsg: "Benar! c = √(3² + 4²) = √25 = <strong>5 cm</strong>. Kereta siap menuju Stasiun 2.",
+                    hintMsg: "Hitung: 3² + 4² = 9 + 16 = 25, lalu cari √25."
+                },
+                2: {
+                    navTitle: "Stasiun 2: Rel 9-12-15",
+                    navSub: "Mencari Hipotenusa (c)",
+                    labels: { a: "a = 9 cm", b: "b = 12 cm", c: "c = ?" },
+                    title: "P1 — Misi Stasiun 2: Jalur Rel 9-12-15",
+                    progress: "Pertemuan 1 • Misi 2/3",
+                    story: "Jalur rel siku-siku berikutnya memiliki panjang alas <strong>a = 9 cm</strong> dan sisi tegak <strong>b = 12 cm</strong>. Berapakah panjang <strong>hipotenusa (c)</strong>?",
+                    rows: [
+                        ["Sisi mendatar", "Alas (a)", "9 cm"],
+                        ["Sisi tegak", "Tinggi (b)", "12 cm"],
+                        ["Sisi miring (depan 90°)", "Hipotenusa (c)", "? cm"]
+                    ],
+                    formula: "Rumus: c = √(a² + b²)",
+                    answer: 15, unit: "cm",
+                    trainPos: "translate(325, 168)",
+                    successMsg: "Benar! c = √(9² + 12²) = √(81 + 144) = √225 = <strong>15 cm</strong>. Kereta siap menuju Stasiun 3.",
+                    hintMsg: "Hitung: 9² + 12² = 81 + 144 = 225, lalu cari √225."
+                },
+                3: {
+                    navTitle: "Stasiun 3: Cari Sisi b",
+                    navSub: "Mencari Sisi Tegak (b)",
+                    labels: { a: "a = 8 cm", b: "b = ?", c: "c = 17 cm" },
+                    title: "P1 — Misi Stasiun 3: Mencari Sisi Tegak (b)",
+                    progress: "Pertemuan 1 • Misi 3/3",
+                    story: "Diketahui alas <strong>a = 8 cm</strong> dan hipotenusa <strong>c = 17 cm</strong>. Gunakan pengurangan untuk mencari panjang <strong>sisi tegak (b)</strong>.",
+                    rows: [
+                        ["Sisi mendatar", "Alas (a)", "8 cm"],
+                        ["Sisi tegak", "Tinggi (b)", "? cm"],
+                        ["Sisi miring (depan 90°)", "Hipotenusa (c)", "17 cm"]
+                    ],
+                    formula: "Rumus: b = √(c² − a²)",
+                    answer: 15, unit: "cm",
+                    trainPos: "translate(565, 168)",
+                    successMsg: "Benar! b = √(17² − 8²) = √(289 − 64) = √225 = <strong>15 cm</strong>. Petualangan Pertemuan 1 selesai!",
+                    hintMsg: "Karena c sudah diketahui, hitung: 17² − 8² = 289 − 64 = 225, lalu cari √225."
+                }
+            },
+            2: {
+                1: {
+                    navTitle: "Stasiun 1: Menara Sinyal",
+                    navSub: "Tangga 15 m, Lantai 9 m",
+                    labels: { a: "a = 9 m", b: "b = ?", c: "c = 15 m" },
+                    title: "P2 — Misi Stasiun 1: Tangga di Menara Sinyal",
+                    progress: "Pertemuan 2 • Misi 1/3",
+                    story: "Tangga perawatan sepanjang <strong>15 meter</strong> (c) bersandar pada menara sinyal. Jarak kaki tangga ke menara adalah <strong>9 meter</strong> (a). Berapakah <strong>tinggi menara (b)</strong> yang dicapai?",
+                    rows: [
+                        ["Jarak kaki tangga ke menara", "Alas (a)", "9 m"],
+                        ["Tinggi menara sinyal", "Tegak (b)", "? m"],
+                        ["Panjang tangga bersandar", "Hipotenusa (c)", "15 m"]
+                    ],
+                    formula: "Rumus: b = √(c² − a²)",
+                    answer: 12, unit: "meter",
+                    trainPos: "translate(65, 168)",
+                    successMsg: "Benar! b = √(15² − 9²) = √(225 − 81) = √144 = <strong>12 meter</strong>.",
+                    hintMsg: "Hitung: 15² − 9² = 225 − 81 = 144, lalu cari √144."
+                },
+                2: {
+                    navTitle: "Stasiun 2: Dinding Depo",
+                    navSub: "Tangga 20 m, Lantai 12 m",
+                    labels: { a: "a = 12 m", b: "b = ?", c: "c = 20 m" },
+                    title: "P2 — Misi Stasiun 2: Tangga di Dinding Depo",
+                    progress: "Pertemuan 2 • Misi 2/3",
+                    story: "Tangga sepanjang <strong>20 meter</strong> (c) bersandar pada dinding depo kereta. Jarak kaki tangga ke dinding adalah <strong>12 meter</strong> (a). Berapakah <strong>tinggi dinding (b)</strong>?",
+                    rows: [
+                        ["Jarak kaki tangga ke dinding", "Alas (a)", "12 m"],
+                        ["Tinggi dinding depo", "Tegak (b)", "? m"],
+                        ["Panjang tangga bersandar", "Hipotenusa (c)", "20 m"]
+                    ],
+                    formula: "Rumus: b = √(c² − a²)",
+                    answer: 16, unit: "meter",
+                    trainPos: "translate(325, 168)",
+                    successMsg: "Benar! b = √(20² − 12²) = √(400 − 144) = √256 = <strong>16 meter</strong>.",
+                    hintMsg: "Hitung: 20² − 12² = 400 − 144 = 256, lalu cari √256."
+                },
+                3: {
+                    navTitle: "Stasiun 3: Jarak Lantai",
+                    navSub: "Tangga 17 m, Dinding 15 m",
+                    labels: { a: "a = ?", b: "b = 15 m", c: "c = 17 m" },
+                    title: "P2 — Misi Stasiun 3: Jarak Kaki Tangga ke Dinding",
+                    progress: "Pertemuan 2 • Misi 3/3",
+                    story: "Tangga sepanjang <strong>17 meter</strong> (c) bersandar pada tembok setinggi <strong>15 meter</strong> (b). Berapakah <strong>jarak kaki tangga ke tembok (a)</strong>?",
+                    rows: [
+                        ["Jarak kaki tangga ke tembok", "Alas (a)", "? m"],
+                        ["Tinggi tembok", "Tegak (b)", "15 m"],
+                        ["Panjang tangga", "Hipotenusa (c)", "17 m"]
+                    ],
+                    formula: "Rumus: a = √(c² − b²)",
+                    answer: 8, unit: "meter",
+                    trainPos: "translate(565, 168)",
+                    successMsg: "Benar! a = √(17² − 15²) = √(289 − 225) = √64 = <strong>8 meter</strong>. Petualangan Pertemuan 2 selesai!",
+                    hintMsg: "Hitung: 17² − 15² = 289 − 225 = 64, lalu cari √64."
+                }
+            },
+            3: {
+                1: {
+                    navTitle: "Stasiun 1: P(2,1) ke Q(8,9)",
+                    navSub: "Jarak Dua Titik Peta",
+                    labels: { a: "Δx = 6", b: "Δy = 8", c: "c = ?" },
+                    title: "P3 — Misi Stasiun 1: Koordinat P(2,1) ke Q(8,9)",
+                    progress: "Pertemuan 3 • Misi 1/3",
+                    story: "Stasiun P berada di <strong>(2, 1)</strong> dan Stasiun Q di <strong>(8, 9)</strong>. Selisih mendatar <strong>Δx = 6</strong> dan selisih tegak <strong>Δy = 8</strong>. Berapakah jarak lurus kedua stasiun?",
+                    rows: [
+                        ["Selisih x: 8 − 2", "Alas (a = Δx)", "6 satuan"],
+                        ["Selisih y: 9 − 1", "Tegak (b = Δy)", "8 satuan"],
+                        ["Jarak lurus P ke Q", "Hipotenusa (c)", "? satuan"]
+                    ],
+                    formula: "Rumus: c = √(Δx² + Δy²)",
+                    answer: 10, unit: "satuan",
+                    trainPos: "translate(65, 168)",
+                    successMsg: "Benar! c = √(6² + 8²) = √(36 + 64) = √100 = <strong>10 satuan</strong>.",
+                    hintMsg: "Hitung: 6² + 8² = 36 + 64 = 100, lalu cari √100."
+                },
+                2: {
+                    navTitle: "Stasiun 2: R(1,3) ke S(6,15)",
+                    navSub: "Jarak Dua Titik Peta",
+                    labels: { a: "Δx = 5", b: "Δy = 12", c: "c = ?" },
+                    title: "P3 — Misi Stasiun 2: Koordinat R(1,3) ke S(6,15)",
+                    progress: "Pertemuan 3 • Misi 2/3",
+                    story: "Stasiun R berada di <strong>(1, 3)</strong> dan Stasiun S di <strong>(6, 15)</strong>. Selisih mendatar <strong>Δx = 5</strong> dan selisih tegak <strong>Δy = 12</strong>. Berapakah jarak lurusnya?",
+                    rows: [
+                        ["Selisih x: 6 − 1", "Alas (a = Δx)", "5 satuan"],
+                        ["Selisih y: 15 − 3", "Tegak (b = Δy)", "12 satuan"],
+                        ["Jarak lurus R ke S", "Hipotenusa (c)", "? satuan"]
+                    ],
+                    formula: "Rumus: c = √(Δx² + Δy²)",
+                    answer: 13, unit: "satuan",
+                    trainPos: "translate(325, 168)",
+                    successMsg: "Benar! c = √(5² + 12²) = √(25 + 144) = √169 = <strong>13 satuan</strong>.",
+                    hintMsg: "Hitung: 5² + 12² = 25 + 144 = 169, lalu cari √169."
+                },
+                3: {
+                    navTitle: "Stasiun 3: Diagonal Gerbong",
+                    navSub: "Ukur & Hitung Diagonal",
+                    labels: { a: "a = 9 m", b: "b = 12 m", c: "c = ?" },
+                    title: "P3 — Misi Stasiun 3: Diagonal Lantai Depo",
+                    progress: "Pertemuan 3 • Misi 3/3",
+                    story: "Sebuah lantai petak berbentuk persegi panjang memiliki panjang <strong>9 m</strong> (a) dan lebar <strong>12 m</strong> (b). Berapakah panjang <strong>diagonalnya (c)</strong>?",
+                    rows: [
+                        ["Panjang lantai", "Alas (a)", "9 m"],
+                        ["Lebar lantai", "Tegak (b)", "12 m"],
+                        ["Diagonal lantai", "Hipotenusa (c)", "? m"]
+                    ],
+                    formula: "Rumus: c = √(a² + b²)",
+                    answer: 15, unit: "meter",
+                    trainPos: "translate(565, 168)",
+                    successMsg: "Benar! c = √(9² + 12²) = √225 = <strong>15 meter</strong>. Seluruh petualangan Pertemuan 1–3 selesai!",
+                    hintMsg: "Hitung: 9² + 12² = 81 + 144 = 225, lalu cari √225."
+                }
+            }
+        };
+
+        let currentMeeting = 1;
+        let currentStation = 1;
+        let completed = {
+            1: { 1: false, 2: false, 3: false },
+            2: { 1: false, 2: false, 3: false },
+            3: { 1: false, 2: false, 3: false }
+        };
+        let showGuide = true;
+
+        function selectMeeting(mNum) {
+            currentMeeting = mNum;
+
+            // Tampilkan ilustrasi kontekstual sesuai pertemuan
+            document.getElementById("scene-ladder").setAttribute("opacity", mNum === 2 ? "1" : "0");
+            document.getElementById("scene-coords").setAttribute("opacity", mNum === 3 ? "1" : "0");
+
+            // Update tombol Pertemuan 1–3
+            [1, 2, 3].forEach(i => {
+                const btn = document.getElementById(`mtg-btn-${i}`);
+                if (i === mNum) {
+                    btn.className = "px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition bg-amber-500 text-slate-900 border-amber-400";
+                } else {
+                    btn.className = "px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition bg-slate-700 text-slate-200 border-slate-600 hover:bg-slate-600";
+                }
+            });
+
+            // Perbarui label peta SVG dan tombol Stasiun 1–3
+            [1, 2, 3].forEach(s => {
+                const stData = meetings[mNum][s];
+                document.getElementById(`nav-title-${s}`).textContent = stData.navTitle;
+                document.getElementById(`nav-sub-${s}`).textContent = stData.navSub;
+                document.getElementById(`lbl-${s}-a`).textContent = stData.labels.a;
+                document.getElementById(`lbl-${s}-b`).textContent = stData.labels.b;
+                document.getElementById(`lbl-${s}-c`).textContent = stData.labels.c;
+            });
+
+            selectStation(1);
+        }
+
+        function selectStation(num) {
+            currentStation = num;
+            const data = meetings[currentMeeting][num];
+
+            // Update tombol navigasi atas
+            [1, 2, 3].forEach(i => {
+                const btn = document.getElementById(`nav-st-${i}`);
+                const tri = document.getElementById(`tri-${i}`);
+                const badge = document.getElementById(`badge-${i}`);
+                const isDone = completed[currentMeeting][i];
+
+                if (i === num) {
+                    btn.className = "station-btn-active px-4 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-medium transition";
+                    tri.setAttribute("opacity", "1");
+                    badge.textContent = isDone ? "Selesai" : "Aktif";
+                    badge.className = isDone
+                        ? "text-[11px] px-2 py-0.5 rounded bg-emerald-500 text-white"
+                        : "text-[11px] px-2 py-0.5 rounded bg-slate-600 text-white";
+                } else {
+                    btn.className = "station-btn-inactive px-4 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-medium transition hover:bg-slate-50";
+                    tri.setAttribute("opacity", "0.25");
+                    badge.textContent = isDone ? "Selesai" : "Belum";
+                    badge.className = isDone
+                        ? "text-[11px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800"
+                        : "text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-700";
+                }
+            });
+
+            // Gerakkan kereta api di peta SVG
+            document.getElementById("train-group").setAttribute("transform", data.trainPos);
+
+            // Perbarui teks panel misi
+            document.getElementById("mission-title").textContent = data.title;
+            document.getElementById("mission-progress").textContent = data.progress;
+            document.getElementById("mission-story").innerHTML = data.story;
+            document.getElementById("mission-formula-box").textContent = data.formula;
+            document.getElementById("answer-label").textContent = `Masukkan hasil akhir dalam ${data.unit} (angka saja):`;
+            document.getElementById("answer-input").value = "";
+
+            const tbody = document.getElementById("mission-table-body");
+            tbody.innerHTML = data.rows.map(r => `
+                <tr class="border-b border-slate-100 last:border-b-0">
+                    <td class="px-3 py-2">${r[0]}</td>
+                    <td class="px-3 py-2 font-medium">${r[1]}</td>
+                    <td class="px-3 py-2 text-center font-bold">${r[2]}</td>
+                </tr>
+            `).join("");
+
+            const fb = document.getElementById("feedback-box");
+            fb.classList.add("hidden");
+
+            document.getElementById("btn-prev").disabled = (num === 1);
+            document.getElementById("btn-prev").classList.toggle("opacity-50", num === 1);
+            document.getElementById("btn-next").textContent = (num === 3)
+                ? (currentMeeting < 3 ? `Lanjut Pertemuan ${currentMeeting + 1} →` : "Ulangi Pertemuan 1")
+                : "Lanjut Stasiun Berikutnya →";
+        }
+
+        function checkAnswer() {
+            const val = parseFloat(document.getElementById("answer-input").value);
+            const data = meetings[currentMeeting][currentStation];
+            const fb = document.getElementById("feedback-box");
+            fb.classList.remove("hidden");
+
+            if (val === data.answer) {
+                completed[currentMeeting][currentStation] = true;
+                fb.className = "p-3.5 rounded-xl text-xs border leading-relaxed bg-emerald-50 border-emerald-300 text-emerald-900";
+                fb.innerHTML = data.successMsg;
+
+                const badge = document.getElementById(`badge-${currentStation}`);
+                badge.textContent = "Selesai";
+                badge.className = "text-[11px] px-2 py-0.5 rounded bg-emerald-500 text-white";
+
+                if (currentStation === 3) {
+                    document.getElementById("train-group").setAttribute("transform", "translate(685, 38)");
+                }
+            } else {
+                fb.className = "p-3.5 rounded-xl text-xs border leading-relaxed bg-amber-50 border-amber-300 text-amber-900";
+                fb.innerHTML = data.hintMsg;
+            }
+        }
+
+        function prevStation() {
+            if (currentStation > 1) selectStation(currentStation - 1);
+        }
+
+        function nextStation() {
+            if (currentStation < 3) {
+                selectStation(currentStation + 1);
+            } else if (currentMeeting < 3) {
+                selectMeeting(currentMeeting + 1);
+            } else {
+                selectMeeting(1);
+            }
+        }
+
+        function toggleGuideLines() {
+            showGuide = !showGuide;
+            document.getElementById("guide-lines").style.opacity = showGuide ? "1" : "0";
+            document.getElementById("btn-toggle-guide").textContent = showGuide
+                ? "Sembunyikan Garis Bantu Segitiga"
+                : "Tampilkan Garis Bantu Segitiga";
+        }
+
+        function setReflection(status) {
+            const el = document.getElementById("reflection-status");
+            if (status === "paham") {
+                el.textContent = "Status: Paham dan siap lanjut.";
+                el.className = "text-xs text-emerald-700 font-semibold";
+            } else {
+                el.textContent = "Status: Memerlukan bantuan gambar.";
+                el.className = "text-xs text-amber-700 font-semibold";
+            }
+        }
+
+        // Inisialisasi awal Pertemuan 1, Stasiun 1
+        selectMeeting(1);
+    </script>
+</body>
+</html>
+
+     
